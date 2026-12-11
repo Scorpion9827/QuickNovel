@@ -188,8 +188,13 @@
     <string name="backup_location">Backup location</string>
     <string name="backup_settings">Backup data</string>
     <string name="restore_success">Loaded backup file</string>
-    <string name="restore_success_restart_format" formatted="true">Restored %d items from the backup. QuickNovel will now restart so your library and settings load.</string>
+    <string name="restore_success_restart_format" formatted="true">Restored %d items from the backup. QuickNovel will now restart so your library and settings load. If your downloads are missing afterwards, use Relink downloads from epubs in Settings.</string>
     <string name="restore_restart">Restart</string>
+    <string name="relink_settings">Relink downloads from epubs</string>
+    <string name="relink_settings_desc">Rebuild downloaded chapters from epub files QuickNovel saved, for example after restoring a backup on another install. Pick the folder your epubs are in.</string>
+    <string name="relink_started">Relinking downloads from your epubs. This can take a few minutes.</string>
+    <string name="relink_failed_format" formatted="true">Could not relink downloads: %s</string>
+    <string name="relink_result_format" formatted="true">Rebuilt %1$d novels (%2$d chapters) from %3$d epub files. %4$d downloaded novels had no matching epub and still need to be downloaded.</string>
     <string name="restore_failed_format" formatted="true">Failed to restore data from file %s</string>
     <string name="backup_success">Successfully stored data at %s</string>
     <string name="logcat_success">Successfully stored logcat at %s</string>

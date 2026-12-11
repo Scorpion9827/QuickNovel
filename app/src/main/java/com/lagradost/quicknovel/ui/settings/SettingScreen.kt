@@ -69,6 +69,7 @@ import com.lagradost.quicknovel.ui.txt
 import com.lagradost.quicknovel.util.Apis.Companion.apis
 import com.lagradost.quicknovel.util.AppUtils.openInBrowser
 import com.lagradost.quicknovel.util.BackupUtils
+import com.lagradost.quicknovel.util.EpubRelinker
 import com.lagradost.quicknovel.util.SubtitleHelper
 import com.lagradost.quicknovel.util.UIHelper.clipboardHelper
 import com.mihon.common.preference.AndroidPreferenceStore
@@ -195,6 +196,13 @@ object SettingScreen : SearchableSettings {
                         }
                     }
                 }
+            }
+
+        val relinkFolderSelector =
+            rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+                if (uri == null) return@rememberLauncherForActivityResult
+                showToast(R.string.relink_started, Toast.LENGTH_LONG)
+                EpubRelinker.relinkInBackground(context.applicationContext, uri)
             }
 
         return persistentListOf(
@@ -367,6 +375,19 @@ object SettingScreen : SearchableSettings {
                                         "content/unknown",
                                     )
                                 )
+                            } catch (t: Throwable) {
+                                logError(t)
+                                showToast(t.message)
+                            }
+                        }
+                    ),
+                    Preference.PreferenceItem.TextPreference(
+                        icon = painterResource(R.drawable.folder_24px),
+                        title = stringResource(R.string.relink_settings),
+                        subtitle = stringResource(R.string.relink_settings_desc),
+                        onClick = {
+                            try {
+                                relinkFolderSelector.launch(null)
                             } catch (t: Throwable) {
                                 logError(t)
                                 showToast(t.message)
