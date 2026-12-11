@@ -11,7 +11,8 @@ os.makedirs(out, exist_ok=True)
 s = requests.Session()
 s.headers["User-Agent"] = UA
 
-novel = os.environ["NOVEL_URL"]
+novel = sys.argv[2]
+limit = int(sys.argv[3])
 r = s.get(novel, timeout=30)
 print("novel page", r.status_code, "redirected:", r.url != novel)
 doc = BeautifulSoup(r.text, "html.parser")
@@ -46,7 +47,7 @@ def check(idx, url):
     return None, None
 
 bad = []
-for idx, o in enumerate(opts):
+for idx, o in enumerate(opts[:limit]):
     url = f"{MAIN}/novel/{acode}/{o.get('value','').rsplit('/',1)[-1]}"
     p, body = check(idx, url)
     status = p.status_code if p is not None else "ERR"

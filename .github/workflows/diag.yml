@@ -8,9 +8,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install requests beautifulsoup4
-      - run: python3 .github/diag/fwn_check.py out
-        env:
-          NOVEL_URL: ${{ vars.DIAG_NOVEL_URL }}
+      - run: python3 .github/diag/fwn_check.py out/a https://freewebnovel.com/novel/black-online 40
+      - run: python3 .github/diag/fwn_check.py out/b https://freewebnovel.com/novel/slime-evolution 100000
+      - run: python3 .github/diag/fwn_check.py out/c https://freewebnovel.com/novel/fallen-fate-online 40
       - uses: actions/upload-artifact@v4
         if: always()
         with:
