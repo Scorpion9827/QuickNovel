@@ -2,6 +2,7 @@ package com.lagradost.quicknovel.util
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.module.kotlin.readValue
@@ -35,32 +36,61 @@ object BackupUtils {
         @JsonProperty("settings") val settings: BackupVars
     )
 
+    /** Writes every value in [map] and returns how many were written */
     private fun <T> Context.restoreMap(
         map: Map<String, T>?,
         isEditingAppSettings: Boolean = false
-    ) {
+    ): Int {
+        if (map.isNullOrEmpty()) return 0
         val editor = DataStore.editor(this, isEditingAppSettings)
-        map?.forEach {
+        map.forEach {
             editor.setKeyRaw(it.key, it.value)
         }
-        editor.apply(gc = true)
+        // commit, not apply: the app restarts right after a restore, and an async apply
+        // could still be pending when the process is killed
+        if (!editor.commit()) {
+            throw ErrorLoadingException("Unable to save the restored data")
+        }
+        System.gc()
+        return map.size
     }
 
-    suspend fun restoreFromUri(context: Context, uri: Uri): Result<Unit> =
-        withContext(Dispatchers.Default) {
+    /**
+     * Restores a backup and returns how many entries were written.
+     *
+     * The caller has to restart the app afterwards (see [restartApp]): the library, downloads and
+     * other screens keep what they loaded at startup in memory, and recreating the activity alone
+     * keeps those screens' view models, so the restored data would not show up.
+     */
+    suspend fun restoreFromUri(context: Context, uri: Uri): Result<Int> =
+        withContext(Dispatchers.IO) {
             runCatching {
                 val restoredValue =
                     context.contentResolver.openInputStream(uri)?.use { inputStream ->
                         mapper.readValue<BackupFile>(inputStream)
-                    } ?: return@runCatching
-                restore(
+                    } ?: throw ErrorLoadingException("Unable to open the selected file")
+                val restored = restore(
                     context,
                     restoredValue,
                     restoreSettings = true,
                     restoreDataStore = true
                 )
+                if (restored <= 0) {
+                    throw ErrorLoadingException("The selected file has no backup data in it")
+                }
+                restored
             }
         }
+
+    /** Restarts the app process so every screen reloads its data from storage */
+    fun restartApp(context: Context) {
+        val launchIntent =
+            context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+        val component = launchIntent.component ?: return
+        val restartIntent = Intent.makeRestartActivityTask(component)
+        context.startActivity(restartIntent)
+        Runtime.getRuntime().exit(0)
+    }
 
     suspend fun createBackupFile(context: Context, activity: Activity?): Result<String> =
         withContext(Dispatchers.Default) {
@@ -110,30 +140,33 @@ object BackupUtils {
             }
         }
 
+    /** Returns the number of entries written */
     fun restore(
         context: Context,
         backupFile: BackupFile,
         restoreSettings: Boolean,
         restoreDataStore: Boolean
-    ) {
+    ): Int {
+        var count = 0
         context.apply {
             if (restoreSettings) {
-                restoreMap(backupFile.settings._Bool, true)
-                restoreMap(backupFile.settings._Int, true)
-                restoreMap(backupFile.settings._String, true)
-                restoreMap(backupFile.settings._Float, true)
-                restoreMap(backupFile.settings._Long, true)
-                restoreMap(backupFile.settings._StringSet, true)
+                count += restoreMap(backupFile.settings._Bool, true)
+                count += restoreMap(backupFile.settings._Int, true)
+                count += restoreMap(backupFile.settings._String, true)
+                count += restoreMap(backupFile.settings._Float, true)
+                count += restoreMap(backupFile.settings._Long, true)
+                count += restoreMap(backupFile.settings._StringSet, true)
             }
 
             if (restoreDataStore) {
-                restoreMap(backupFile.datastore._Bool)
-                restoreMap(backupFile.datastore._Int)
-                restoreMap(backupFile.datastore._String)
-                restoreMap(backupFile.datastore._Float)
-                restoreMap(backupFile.datastore._Long)
-                restoreMap(backupFile.datastore._StringSet)
+                count += restoreMap(backupFile.datastore._Bool)
+                count += restoreMap(backupFile.datastore._Int)
+                count += restoreMap(backupFile.datastore._String)
+                count += restoreMap(backupFile.datastore._Float)
+                count += restoreMap(backupFile.datastore._Long)
+                count += restoreMap(backupFile.datastore._StringSet)
             }
         }
+        return count
     }
 }

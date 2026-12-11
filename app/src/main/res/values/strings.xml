@@ -188,6 +188,8 @@
     <string name="backup_location">Backup location</string>
     <string name="backup_settings">Backup data</string>
     <string name="restore_success">Loaded backup file</string>
+    <string name="restore_success_restart_format" formatted="true">Restored %d items from the backup. QuickNovel will now restart so your library and settings load.</string>
+    <string name="restore_restart">Restart</string>
     <string name="restore_failed_format" formatted="true">Failed to restore data from file %s</string>
     <string name="backup_success">Successfully stored data at %s</string>
     <string name="logcat_success">Successfully stored logcat at %s</string>
