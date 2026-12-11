@@ -1,0 +1,19 @@
+name: Diag FreeWebNovel chapters
+on:
+  push:
+    branches: [diag/fwn-chapters]
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install requests beautifulsoup4
+      - run: python3 .github/diag/fwn_check.py out
+        env:
+          NOVEL_URL: ${{ vars.DIAG_NOVEL_URL }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diag-out
+          path: out
+          retention-days: 1
