@@ -2,6 +2,7 @@ package com.lagradost.quicknovel.providers
 
 import android.net.Uri
 import com.lagradost.quicknovel.ChapterData
+import com.lagradost.quicknovel.ErrorLoadingException
 import com.lagradost.quicknovel.HeadMainPageResponse
 import com.lagradost.quicknovel.LoadResponse
 import com.lagradost.quicknovel.MainAPI
@@ -234,7 +235,12 @@ open class FreewebnovelAPI : MainAPI() {
     }
 
     override suspend fun loadHtml(url: String): String? {
-        val document = app.get(url).document
+        val response = app.get(url)
+        val document = response.document
+        if (document.selectFirst("div.txt") == null) {
+            // Logged by APIRepository.loadHtml, so a failed chapter shows why in logcat
+            throw ErrorLoadingException("$name: no chapter text (HTTP ${response.code}) at $url")
+        }
         document.selectFirst("div.txt>.notice-text")?.remove()
         document.select(".slot-frame").remove()
         document.select("div.reader-ad-skip").remove()
