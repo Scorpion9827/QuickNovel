@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -68,6 +69,7 @@ import com.lagradost.quicknovel.ui.txt
 import com.lagradost.quicknovel.util.Apis.Companion.apis
 import com.lagradost.quicknovel.util.AppUtils.openInBrowser
 import com.lagradost.quicknovel.util.BackupUtils
+import com.lagradost.quicknovel.util.EpubRelinker
 import com.lagradost.quicknovel.util.SubtitleHelper
 import com.lagradost.quicknovel.util.UIHelper.clipboardHelper
 import com.mihon.common.preference.AndroidPreferenceStore
@@ -164,16 +166,43 @@ object SettingScreen : SearchableSettings {
                     BackupUtils.restoreFromUri(context, uri).onFailure { error ->
                         logError(error)
                         showToast(
-                            txt(R.string.restore_failed_format, error.toString())
+                            txt(R.string.restore_failed_format, error.message ?: error.toString())
                         )
-                    }.onSuccess {
-                        showToast(
-                            R.string.restore_success,
-                            Toast.LENGTH_LONG
-                        )
-                        activity?.recreate()
+                    }.onSuccess { restoredCount ->
+                        // The library, downloads and history keep what they loaded at startup,
+                        // so the app has to restart for the restored data to show up
+                        val dialogContext = activity ?: context
+                        try {
+                            AlertDialog.Builder(dialogContext, R.style.AlertDialogCustom)
+                                .setTitle(R.string.restore_success)
+                                .setMessage(
+                                    dialogContext.getString(
+                                        R.string.restore_success_restart_format,
+                                        restoredCount
+                                    )
+                                )
+                                .setCancelable(false)
+                                .setPositiveButton(R.string.restore_restart) { _, _ ->
+                                    BackupUtils.restartApp(dialogContext)
+                                }
+                                .show()
+                        } catch (t: Throwable) {
+                            logError(t)
+                            showToast(
+                                txt(R.string.restore_success_restart_format, restoredCount),
+                                Toast.LENGTH_LONG
+                            )
+                            BackupUtils.restartApp(dialogContext)
+                        }
                     }
                 }
+            }
+
+        val relinkFolderSelector =
+            rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+                if (uri == null) return@rememberLauncherForActivityResult
+                showToast(R.string.relink_started, Toast.LENGTH_LONG)
+                EpubRelinker.relinkInBackground(context.applicationContext, uri)
             }
 
         return persistentListOf(
@@ -346,6 +375,19 @@ object SettingScreen : SearchableSettings {
                                         "content/unknown",
                                     )
                                 )
+                            } catch (t: Throwable) {
+                                logError(t)
+                                showToast(t.message)
+                            }
+                        }
+                    ),
+                    Preference.PreferenceItem.TextPreference(
+                        icon = painterResource(R.drawable.folder_24px),
+                        title = stringResource(R.string.relink_settings),
+                        subtitle = stringResource(R.string.relink_settings_desc),
+                        onClick = {
+                            try {
+                                relinkFolderSelector.launch(null)
                             } catch (t: Throwable) {
                                 logError(t)
                                 showToast(t.message)

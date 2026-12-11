@@ -243,7 +243,9 @@ object BookState {
                 )
                 val downloads = getDownloads(files = files)
                 if (downloads.isEmpty) {
-                    removeKey(key)
+                    // Keep the entry: after restoring a backup on another install the chapters
+                    // are not here yet, and "Relink downloads from epubs" needs it to put them back.
+                    // Deleting a novel removes this key itself (BookFiles.removeDownloadedFiles)
                     return@forEach
                 }
                 val downloadOffset = getKey<Int>(DOWNLOAD_OFFSET, localId.toString()) ?: 0

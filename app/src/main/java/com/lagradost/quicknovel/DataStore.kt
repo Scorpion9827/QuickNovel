@@ -104,6 +104,12 @@ data class Editor(
         editor.apply()
         if (gc) System.gc()
     }
+
+    /** Writes synchronously to disk. Use only when the data must be on disk before
+     * continuing, for example before the app process restarts after a backup restore */
+    fun commit(): Boolean {
+        return editor.commit()
+    }
 }
 
 object DataStore {
