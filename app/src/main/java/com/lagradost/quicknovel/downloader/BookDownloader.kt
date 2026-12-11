@@ -1113,8 +1113,15 @@ object BookDownloader {
                 }
 
                 if (!success) {
-                    /** We failed without any possiblity of retry */
-                    break
+                    /**
+                     * The site answered, but the chapter had no text. This is usually temporary
+                     * (rate limit, Cloudflare or a busy server page), so retry like any other error
+                     * instead of failing the whole download on the first try.
+                     * */
+                    val chapterName = response.loadData?.chapters?.getOrNull(chapterIndex)?.name
+                    throw ErrorLoadingException(
+                        "No text for chapter ${chapterIndex + 1}${chapterName?.let { " ($it)" } ?: ""}"
+                    )
                 }
 
                 /**
@@ -1159,10 +1166,11 @@ object BookDownloader {
                 lastError = t
             }
 
+            /** Back off 2s, 4s, 8s, 16s so a site that is limiting us has time to recover */
             val artificialRetryDelay = if (retry == retries) {
                 Duration.ZERO
             } else {
-                1000L.milliseconds
+                (1000L shl retry).milliseconds
             }
 
             writeDuration += artificialRetryDelay
